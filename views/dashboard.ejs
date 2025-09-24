@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html>
+<head><title>Dashboard</title></head>
+<body>
+    <h1>Dashboard</h1>
+    <p>Hello <%= user.displayName %></p>
+    <form action="/upload-ad" method="post" enctype="multipart/form-data">
+        <input type="file" name="adImage" required />
+        <input type="text" name="adText" placeholder="Ad text" required />
+        <button type="submit">Upload & Create Ad</button>
+    </form>
+</body>
+</html>

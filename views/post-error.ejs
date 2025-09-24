@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Post Error</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; }
+        .error { color: #dc3545; }
+    </style>
+</head>
+<body>
+    <h1 class="error">Post Failed</h1>
+    <p>There was an error posting to Facebook:</p>
+    <p><%= error %></p>
+    <a href="/post">Try Again</a> | <a href="/">Return to Home</a>
+</body>
+</html>

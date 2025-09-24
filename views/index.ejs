@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Facebook Poster</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; }
+        .user-info { display: flex; align-items: center; margin-bottom: 20px; }
+        .avatar { width: 50px; height: 50px; border-radius: 50%; margin-right: 15px; }
+        .btn { padding: 10px 15px; background: #4267B2; color: white; text-decoration: none; border-radius: 4px; }
+        .btn:hover { background: #365899; }
+    </style>
+</head>
+<body>
+    <h1>Facebook Poster</h1>
+    
+    <% if (user) { %>
+        <div class="user-info">
+            <% if (user.avatar) { %>
+                <img src="<%= user.avatar %>" alt="Profile" class="avatar">
+            <% } %>
+            <div>
+                <h2>Welcome, <%= user.name %></h2>
+                <p>Logged in with Facebook</p>
+            </div>
+        </div>
+        
+        <div>
+            <a href="/post" class="btn">Create Post</a>
+            <a href="/ads-post" class="btn">Add Post </a>
+            <a href="/logout" class="btn" style="background: #dc3545;">Logout</a>
+        </div>
+    <% } else { %>
+        <p>Please log in with Facebook to post to your timeline.</p>
+        <a href="/auth/facebook" class="btn">Login with Facebook</a>
+    <% } %>
+
+    <script>
+        const queryString = window.location.search;
+
+// Use URLSearchParams to parse the query string
+const urlParams = new URLSearchParams(queryString);
+
+// Get the value of the 'ad' query parameter
+const adText = urlParams.get('ad_text');
+const adImage = urlParams.get('ad_image');
+if(adText || adImage){
+    sessionStorage.setItem('adData', JSON.stringify({ adText, adImage }));
+localStorage.setItem('adData', JSON.stringify({ adText, adImage }));
+function setCookie(name, value, days) {
+  const expires = new Date();
+  expires.setTime(expires.getTime() + (days * 24 * 60 * 60 * 1000));  // Set the expiration time
+  document.cookie = `${name}=${encodeURIComponent(value)};expires=${expires.toUTCString()};path=/`;
+}
+
+// Storing the 'adData' as a cookie
+const adData = { adText , adImage };
+
+// Convert the adData to a string and set it in the cookie
+setCookie('adData', JSON.stringify(adData), 7);
+}
+    </script>
+</body>
+</html>

@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Select Campaign</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 25px;
+      color: #333;
+      background-color: #f5f7fa;
+    }
+    h1 {
+      color: #1877f2;
+      margin-bottom: 10px;
+    }
+    .subtitle {
+      color: #65676b;
+      margin-bottom: 25px;
+    }
+    .campaign-card {
+      border: 1px solid #dddfe2;
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 15px;
+      background: #fff;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .campaign-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    .campaign-id {
+      font-weight: bold;
+      color: #1877f2;
+    }
+    .campaign-name {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+    form {
+      margin-top: 25px;
+      background: #fff;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+    select, input, button, textarea {
+      padding: 12px 15px;
+      margin-top: 10px;
+      width: 100%;
+      font-size: 16px;
+      border: 1px solid #dddfe2;
+      border-radius: 6px;
+      box-sizing: border-box;
+    }
+    select {
+      background-color: #fff;
+    }
+    button {
+      background-color: #1877f2;
+      color: white;
+      border: none;
+      cursor: pointer;
+      transition: background 0.3s;
+      font-weight: 600;
+      margin-top: 15px;
+    }
+    button:hover {
+      background-color: #166fe5;
+    }
+    .secondary-btn {
+      background-color: #e4e6eb;
+      color: #333;
+    }
+    .secondary-btn:hover {
+      background-color: #d8dadf;
+    }
+    .back-link {
+      display: block;
+      margin-top: 25px;
+      text-align: center;
+      color: #1877f2;
+      text-decoration: none;
+      font-weight: 500;
+    }
+    .back-link:hover {
+      text-decoration: underline;
+    }
+    .button-group {
+      display: flex;
+      gap: 10px;
+    }
+    .button-group button {
+      flex: 1;
+    }
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0,0,0,0.5);
+      z-index: 1000;
+      justify-content: center;
+      align-items: center;
+    }
+    .modal-content {
+      background: white;
+      padding: 25px;
+      border-radius: 10px;
+      width: 90%;
+      max-width: 600px;
+      max-height: 80vh;
+      overflow-y: auto;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    .modal-title {
+      font-size: 20px;
+      font-weight: 600;
+      color: #1877f2;
+    }
+    .close-btn {
+      background: none;
+      border: none;
+      font-size: 24px;
+      cursor: pointer;
+      color: #65676b;
+      width: auto;
+      padding: 0;
+      margin: 0;
+    }
+    label {
+      display: block;
+      margin-top: 15px;
+      font-weight: 500;
+    }
+    .no-campaigns {
+      text-align: center;
+      padding: 30px;
+      background: #fff;
+      border-radius: 10px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+    .campaign-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 15px;
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Campaign Management</h1>
+  <p class="subtitle">Select an existing campaign or create a new one to post ads</p>
+
+  <% if (ad_acounts.data && ad_acounts.data.length > 0) { %>
+    <form action="/create-ad" method="POST">
+      <label for="campaign_id">Select Campaign:</label>
+      <select name="campaign_id" id="campaign_id" required>
+        <option value="" disabled selected>Choose a campaign...</option>
+        <% ad_acounts.data.forEach(campaign => { %>
+          <option value="<%= campaign.id %>">
+            <%= campaign.name %> (<%= campaign.id %>)
+          </option>
+        <% }); %>
+      </select>
+      
+      <input type="hidden" name="ad_account_id" value="<%= ad_account_id %>">
+      
+      <div class="button-group">
+        <button type="submit">Use Selected Campaign</button>
+        <button type="button" class="secondary-btn" id="createCampaignBtn">Create Custom Campaign</button>
+      </div>
+    </form>
+
+    <h2>All Campaigns</h2>
+    <div class="campaign-grid">
+      <% ad_acounts.data.forEach(campaign => { %>
+        <div class="campaign-card">
+          <div class="campaign-name"><%= campaign.name %></div>
+          <div>ID: <span class="campaign-id"><%= campaign.id %></span></div>
+          <% if (campaign.objective) { %>
+            <div>Objective: <%= campaign.objective %></div>
+          <% } %>
+          <% if (campaign.status) { %>
+            <div>Status: <%= campaign.status %></div>
+          <% } %>
+        </div>
+      <% }); %>
+    </div>
+  <% } else { %>
+    <div class="no-campaigns">
+      <p>No campaigns found for this ad account.</p>
+      <button type="button" class="secondary-btn" id="createCampaignBtn" style="width: auto; display: inline-block; padding: 12px 24px;">
+        Create Your First Campaign
+      </button>
+    </div>
+  <% } %>
+
+  <a href="/post-ads" class="back-link">← Back to Ad Accounts</a>
+
+  <!-- Create Campaign Modal -->
+  <div id="campaignModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div class="modal-title">Create Custom Campaign</div>
+        <button class="close-btn" id="closeModal">&times;</button>
+      </div>
+      <form id="customCampaignForm">
+        <input type="hidden" name="ad_account_id" value="<%= ad_account_id %>">
+        <input type="hidden" name="access_token" value="<%= access_token %>">
+        
+        <label for="campaignName">Campaign Name:</label>
+        <input type="text" id="campaignName" name="name" placeholder="My Custom Campaign" required>
+        
+        <label for="campaignObjective">Objective:</label>
+        <select id="campaignObjective" name="objective" required>
+          <option value="OUTCOME_AWARENESS">Awareness</option>
+          <option value="OUTCOME_ENGAGEMENT">Engagement</option>
+          <option value="OUTCOME_LEADS">Leads</option>
+          <option value="OUTCOME_SALES">Sales</option>
+          <option value="OUTCOME_TRAFFIC">Traffic</option>
+          <option value="OUTCOME_APP_PROMOTION">App Promotion</option>
+        </select>
+        
+        <label for="campaignStatus">Initial Status:</label>
+        <select id="campaignStatus" name="status" required>
+          <option value="PAUSED">Paused</option>
+          <option value="ACTIVE">Active</option>
+        </select>
+        
+        <label for="specialAdCategories">Special Ad Categories (comma separated):</label>
+        <input type="text" id="specialAdCategories" name="special_ad_categories" placeholder="NONE,CREDIT,EMPLOYMENT">
+        
+        <div class="button-group">
+          <button type="button" class="secondary-btn" id="cancelCreate">Cancel</button>
+          <button type="submit">Create Campaign</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // Modal handling
+    const modal = document.getElementById('campaignModal');
+    const createBtn = document.getElementById('createCampaignBtn');
+    const closeBtn = document.getElementById('closeModal');
+    const cancelBtn = document.getElementById('cancelCreate');
+    const campaignForm = document.getElementById('customCampaignForm');
+
+    createBtn.addEventListener('click', () => {
+      modal.style.display = 'flex';
+    });
+
+    closeBtn.addEventListener('click', () => {
+      modal.style.display = 'none';
+    });
+
+    cancelBtn.addEventListener('click', () => {
+      modal.style.display = 'none';
+    });
+
+    window.addEventListener('click', (event) => {
+      if (event.target === modal) {
+        modal.style.display = 'none';
+      }
+    });
+
+    // Form submission
+    campaignForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const formData = new FormData(campaignForm);
+      const payload = Object.fromEntries(formData.entries());
+      
+      // Process special_ad_categories if provided
+      if (payload.special_ad_categories) {
+        payload.special_ad_categories = payload.special_ad_categories
+          .split(',')
+          .map(item => item.trim())
+          .filter(item => item);
+      } else {
+        payload.special_ad_categories = [];
+      }
+      
+      try {
+        const response = await fetch(`https://graph.facebook.com/v22.0/${payload.ad_account_id}/campaigns`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${payload.access_token}`
+          },
+          body: JSON.stringify(payload)
+        });
+        
+        const result = await response.json();
+        
+        if (response.ok) {
+          alert('Campaign created successfully!');
+          window.location.reload(); // Refresh to show the new campaign
+        } else {
+          alert(`Error creating campaign: ${result.error.message}`);
+        }
+      } catch (error) {
+        alert('Failed to create campaign: ' + error.message);
+      } finally {
+        modal.style.display = 'none';
+      }
+    });
+  </script>
+</body>
+</html>

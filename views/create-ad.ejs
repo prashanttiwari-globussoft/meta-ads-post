@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create New Ad</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    .upload-preview {
+      max-width: 300px;
+      max-height: 300px;
+      margin-top: 15px;
+      display: none;
+    }
+    .form-section {
+      margin-bottom: 30px;
+      padding: 20px;
+      border-radius: 8px;
+      background: #f8f9fa;
+    }
+    .loading-spinner {
+      display: none;
+      width: 2rem;
+      height: 2rem;
+    }
+    .status-badge {
+      font-size: 0.8rem;
+      padding: 3px 8px;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body class="bg-light">
+  <div class="container py-5">
+    <div class="row justify-content-center">
+      <div class="col-lg-10">
+        <div class="card shadow">
+          <div class="card-header bg-primary text-white">
+            <h3 class="mb-0">Create New Facebook Ad</h3>
+          </div>
+          
+          <div class="card-body">
+            <!-- Progress Indicator -->
+            <div class="mb-4">
+              <div class="d-flex justify-content-between align-items-center">
+                <div class="text-center">
+                  <div class="badge bg-primary rounded-circle p-3">1</div>
+                  <div>Ad Details</div>
+                </div>
+                <div class="flex-grow-1 border-top border-2 mx-2"></div>
+                <div class="text-center">
+                  <div class="badge bg-secondary rounded-circle p-3">2</div>
+                  <div>Creative</div>
+                </div>
+                <div class="flex-grow-1 border-top border-2 mx-2"></div>
+                <div class="text-center">
+                  <div class="badge bg-secondary rounded-circle p-3">3</div>
+                  <div>Review</div>
+                </div>
+              </div>
+            </div>
+
+            <form id="adCreationForm" enctype="multipart/form-data">
+              <!-- Hidden Fields -->
+              <input type="hidden" id="adAccountId" value="<%= ad_account_id %>">
+              <input type="hidden" id="adsetId" value="<%= adset_id %>">
+              <input type="hidden" id="accessToken" value="<%= user.accessToken %>">
+              <input type="hidden" id="imageHash" name="imageHash">
+
+              <!-- Step 1: Ad Details -->
+              <div class="form-section" id="step1">
+                <h4 class="mb-4">Ad Details</h4>
+                
+                <div class="row mb-3">
+                  <div class="col-md-6">
+                    <label for="adName" class="form-label">Ad Name</label>
+                    <input type="text" class="form-control" id="adName">
+                  </div>
+                  <div class="col-md-6">
+                    <label for="adStatus" class="form-label">Initial Status</label>
+                    <select class="form-select" id="adStatus" required>
+                      <option value="PAUSED">Paused</option>
+                      <option value="ACTIVE">Active</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="mb-3">
+                  <label for="adText" class="form-label">Ad Text</label>
+                  <textarea class="form-control" id="adText" rows="3" value="<%= adData && adData.adText ? adData.adText.split('**Primary Text:**')[1] || '' : '' %>"></textarea>
+                </div>
+
+                <div class="row mb-3">
+                  <div class="col-md-6">
+                    <label for="adHeadline" class="form-label">Headline</label>
+                    <input type="text" class="form-control" id="adHeadline" value="<%= adData && adData.adText ? adData.adText.split('**Headline:**')[1] || '' : '' %>" >
+                  </div>
+                  <div class="col-md-6" style="display: none;">
+                    <label for="adDescription" class="form-label" >Description</label>
+                    <input type="text" class="form-control" id="adDescription">
+                  </div>
+                </div>
+
+                <div class="mb-3">
+                  <label for="adLink" class="form-label">Destination URL</label>
+                  <input type="url" class="form-control" id="adLink" required>
+                </div>
+
+                <div class="d-flex justify-content-end">
+                  <button type="button" class="btn btn-primary" onclick="showStep(2)">Next: Creative</button>
+                </div>
+              </div>
+
+              <!-- Step 2: Creative -->
+              <div class="form-section" id="step2" style="display:none;">
+                <h4 class="mb-4">Ad Creative</h4>
+                
+                <div class="mb-4">
+                  <label for="fbPage" class="form-label">Facebook Page</label>
+                  <select class="form-select" id="fbPage" required>
+                    <option value="" disabled selected>Loading pages...</option>
+                  </select>
+                </div>
+
+                <div class="mb-4">
+                  <label for="imageUpload" class="form-label">Ad Image</label>
+                  <input type="file" class="form-control" id="imageUpload" accept="image/*">
+                  <div class="mt-2">
+                      <img id="imagePreview" class="upload-preview img-thumbnail" style="display:none;">
+                      <div class="spinner-border text-primary loading-spinner" id="uploadSpinner" style="display:none;"></div>
+                      <div class="text-success mt-2" id="uploadSuccess" style="display:none;">
+                          <i class="bi bi-check-circle-fill"></i> Image uploaded successfully!
+                      </div>
+                  </div>
+              </div>
+              
+
+                <div class="d-flex justify-content-between">
+                  <button type="button" class="btn btn-secondary" onclick="showStep(1)">Back</button>
+                  <button type="button" class="btn btn-primary" onclick="showStep(3)">Next: Review</button>
+                </div>
+              </div>
+
+              <!-- Step 3: Review -->
+              <div class="form-section" id="step3" style="display:none;">
+                <h4 class="mb-4">Review Your Ad</h4>
+                
+                <div class="card mb-4">
+                  <div class="card-header">
+                    <h5>Ad Preview</h5>
+                  </div>
+                  <div class="card-body">
+                    <div class="border p-3" style="max-width: 500px;">
+                      <img id="reviewImage" src="" class="img-fluid mb-3 d-none">
+                      <h6 id="reviewHeadline"></h6>
+                      <p id="reviewText" class="mb-1"></p>
+                      <small id="reviewDescription" class="text-muted"></small>
+                      <div class="mt-2">
+                        <span class="badge bg-primary status-badge" id="reviewStatus"></span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="alert alert-warning">
+                  <strong>Note:</strong> Your ad will be created with status "<span id="reviewStatusText"></span>".
+                </div>
+
+                <div class="d-flex justify-content-between">
+                  <button type="button" class="btn btn-secondary" onclick="showStep(2)">Back</button>
+                  <button type="submit" class="btn btn-success" id="submitBtn">
+                    <span class="spinner-border spinner-border-sm loading-spinner" id="submitSpinner"></span>
+                    Create Ad
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    // Global variables
+    let userPages = [];
+    let creativeId = null;
+
+    // Initialize when DOM loads
+    document.addEventListener('DOMContentLoaded', function() {
+      document.querySelector("#adText").value = localStorage.getItem('adData') ? JSON.parse(localStorage.getItem('adData')).adText.split('**Primary Text:**')[1].split("**Headline:**")[0] : '';
+      document.querySelector("#adHeadline").value = localStorage.getItem('adData') ? JSON.parse(localStorage.getItem('adData')).adText.split('**Headline:**')[1] : '';
+      loadFacebookPages();
+      setupImageUpload();
+    });
+
+    // Load Facebook pages
+    async function loadFacebookPages() {
+      try {
+        const token = document.getElementById('accessToken').value;
+        const response = await fetch(`https://graph.facebook.com/v22.0/me/accounts?access_token=${token}`);
+        const data = await response.json();
+        
+        userPages = data.data;
+        const select = document.getElementById('fbPage');
+        select.innerHTML = '<option value="" disabled selected>Select a Page</option>';
+        
+        userPages.forEach(page => {
+          const option = document.createElement('option');
+          option.value = page.id;
+          option.textContent = page.name;
+          select.appendChild(option);
+        });
+      } catch (error) {
+        console.error('Error loading pages:', error);
+        alert('Failed to load Facebook pages. Please try again.');
+      }
+    }
+
+    async function setupImageUpload() {
+    const uploadInput = document.getElementById('imageUpload');
+    const preview = document.getElementById('imagePreview');
+    const spinner = document.getElementById('uploadSpinner');
+    const successMsg = document.getElementById('uploadSuccess');
+
+    // Check if there's an image URL in localStorage
+    const imageUrl = localStorage.getItem('adData') ? `https://static.adsgpt.io${JSON.parse(localStorage.getItem('adData')).adImage}` : null;
+
+    // If an image URL exists, download it and show a preview
+    if (imageUrl) {
+        const file = await downloadImageFromUrl(imageUrl);
+        console.log(file);
+
+        if (file) {
+            // Show preview
+            preview.src = URL.createObjectURL(file);
+            preview.style.display = 'block';
+            // Automatically upload the image (you can provide an option for the user to upload manually as well)
+            console.log(file);
+            uploadImage(file);
+        }
+    }
+
+    // If the user uploads a file manually
+    uploadInput.addEventListener('change', async function (e) {
+        const file = e.target.files[0];
+
+        if (!file) return; // If no file is selected, do nothing
+
+        // Show preview
+        preview.src = URL.createObjectURL(file);
+        preview.style.display = 'block';
+
+        // Upload the image to Facebook
+        uploadImage(file);
+    });
+
+    // Function to upload the image to Facebook
+    async function uploadImage(file) {
+        spinner.style.display = 'inline-block';
+        successMsg.style.display = 'none';
+
+        try {
+            const formData = new FormData();
+            formData.append('file', file);
+
+            const adAccountId = document.getElementById('adAccountId').value;
+            const token = document.getElementById('accessToken').value;
+
+            const response = await fetch(
+                `https://graph.facebook.com/v22.0/${adAccountId}/adimages?access_token=${token}`,
+                {
+                    method: 'POST',
+                    body: formData
+                }
+            );
+
+            const result = await response.json();
+            document.getElementById('imageHash').value = Object.values(result.images)[0].hash;
+
+            successMsg.style.display = 'block';
+        } catch (error) {
+            console.error('Upload failed:', error);
+            alert('Image upload failed. Please try again.');
+        } finally {
+            spinner.style.display = 'none';
+        }
+    }
+}
+
+// Function to download the image from the URL and convert it to a Blob (without storing it)
+async function downloadImageFromUrl(url) {
+    if (!url) return null;
+
+    try {
+        // Fetch the image from the URL
+        const response = await fetch(`http://localhost:7000/adsgpt/img/preview?url=${url}`);
+
+        // If the response is not OK, return null
+        if (!response.ok) {
+            console.error('Failed to fetch image:', response.statusText);
+            return null;
+        }
+
+        // Convert the image to a Blob
+        const blob = await response.blob();
+        
+        // Convert the blob into a File object (without storing it anywhere)
+        const file = new File([blob], 'image.jpg', { type: blob.type }); // You can dynamically get the filename if needed
+        return file;
+    } catch (error) {
+        console.error('Error downloading image:', error);
+        return null;
+    }
+}
+
+
+    // Show specific step
+    function showStep(stepNumber) {
+      // Validate current step before proceeding
+      if (stepNumber === 2 && !validateStep1()) return;
+      if (stepNumber === 3 && !validateStep2()) return;
+      
+      // Hide all steps
+      document.querySelectorAll('.form-section').forEach(section => {
+        section.style.display = 'none';
+      });
+      
+      // Show selected step
+      document.getElementById(`step${stepNumber}`).style.display = 'block';
+      
+      // If going to review step, update preview
+      if (stepNumber === 3) {
+        updateReviewPreview();
+      }
+    }
+
+    // Validate step 1
+    function validateStep1() {
+      const requiredFields = ['adLink'];
+      let isValid = true;
+      
+      requiredFields.forEach(id => {
+        const field = document.getElementById(id);
+        if (!field.value.trim()) {
+          field.classList.add('is-invalid');
+          isValid = false;
+        } else {
+          field.classList.remove('is-invalid');
+        }
+      });
+      
+      if (!isValid) {
+        alert('Please fill in all required fields.');
+      }
+      
+      return isValid;
+    }
+
+    // Validate step 2
+    function validateStep2() {
+      const pageSelect = document.getElementById('fbPage');
+      // const imageUpload = document.getElementById('imageUpload');
+
+      let isValid = true;
+      
+      if (!pageSelect.value) {
+        pageSelect.classList.add('is-invalid');
+        isValid = false;
+      } else {
+        pageSelect.classList.remove('is-invalid');
+      }
+      
+      // if (!imageUpload.files.length) {
+      //   imageUpload.classList.add('is-invalid');
+      //   isValid = false;
+      // } else {
+      //   imageUpload.classList.remove('is-invalid');
+      // }
+      
+      if (!document.getElementById('imageHash').value) {
+        alert('Please wait for image upload to complete.');
+        isValid = false;
+      }
+      
+      if (!isValid) {
+        alert('Please complete all creative fields.');
+      }
+      
+      return isValid;
+    }
+
+    // Update review preview
+    function updateReviewPreview() {
+      document.getElementById('reviewHeadline').textContent = document.getElementById('adHeadline').value;
+      document.getElementById('reviewText').textContent = document.getElementById('adText').value;
+      document.getElementById('reviewDescription').textContent = document.getElementById('adDescription').value;
+      document.getElementById('reviewStatus').textContent = document.getElementById('adStatus').value;
+      document.getElementById('reviewStatusText').textContent = document.getElementById('adStatus').value;
+      
+      const previewImg = document.getElementById('reviewImage');
+      if (document.getElementById('imagePreview').src) {
+        previewImg.src = document.getElementById('imagePreview').src;
+        previewImg.classList.remove('d-none');
+      }
+    }
+
+    // Handle form submission
+    document.getElementById('adCreationForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      
+      const submitBtn = document.getElementById('submitBtn');
+      const spinner = document.getElementById('submitSpinner');
+      
+      submitBtn.disabled = true;
+      spinner.style.display = 'inline-block';
+      
+      try {
+        // First create the ad creative
+        const creativeResponse = await createAdCreative();
+        creativeId = creativeResponse.id;
+        
+        // Then create the ad
+        const adResponse = await createAd(creativeId);
+        
+        // Redirect to success page or show success message
+        console.log(adResponse);
+        if(adResponse?.id){
+          alert("Success");
+          window.close();
+        }
+        // window.location.href = '/ads/success';
+      } catch (error) {
+        console.error('Ad creation failed:', error);
+        alert('Failed to create ad. Please try again.');
+      } finally {
+        submitBtn.disabled = false;
+        spinner.style.display = 'none';
+      }
+    });
+
+    // Create ad creative
+    async function createAdCreative() {
+      const adAccountId = document.getElementById('adAccountId').value;
+      const token = document.getElementById('accessToken').value;
+      const pageId = document.getElementById('fbPage').value;
+      const imageHash = document.getElementById('imageHash').value;
+      const link = document.getElementById('adLink').value;
+      const message = document.getElementById('adText').value;
+      
+      const response = await fetch(
+        `https://graph.facebook.com/v22.0/${adAccountId}/adcreatives?access_token=${token}`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            name: document.getElementById('adName').value + ' Creative',
+            object_story_spec: {
+              page_id: pageId,
+              link_data: {
+                image_hash: imageHash,
+                link: link,
+                message: message
+                // name: document.getElementById('adHeadline').value,
+                // description: document.getElementById('adDescription').value
+              }
+            }
+          })
+        }
+      );
+    //   console.log("adCreateive",await response.json());
+      return await response.json();
+    }
+
+    // Create the actual ad
+    async function createAd(creativeId) {
+      const adAccountId = document.getElementById('adAccountId').value;
+      const token = document.getElementById('accessToken').value;
+      const adsetId = document.getElementById('adsetId').value;
+      
+      const response = await fetch(
+        `https://graph.facebook.com/v22.0/${adAccountId}/ads?access_token=${token}`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            name: document.getElementById('adName').value,
+            adset_id: adsetId,
+            creative: {
+              creative_id: creativeId
+            },
+            status: document.getElementById('adStatus').value
+          })
+        }
+      );
+    //   console.log("ads",await response.json());
+      return await response.json();
+    }
+  </script>
+</body>
+</html>

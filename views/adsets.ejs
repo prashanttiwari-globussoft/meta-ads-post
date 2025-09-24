@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AdSet Management</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 25px;
+      color: #333;
+      background-color: #f5f7fa;
+    }
+    h1 {
+      color: #1877f2;
+      margin-bottom: 10px;
+    }
+    .subtitle {
+      color: #65676b;
+      margin-bottom: 25px;
+    }
+    .adset-card {
+      border: 1px solid #dddfe2;
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 15px;
+      background: #fff;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .adset-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    .adset-id {
+      font-weight: bold;
+      color: #1877f2;
+      font-family: monospace;
+    }
+    .status-active {
+      color: #42b72a;
+      font-weight: 600;
+    }
+    .status-paused {
+      color: #ff9e00;
+      font-weight: 600;
+    }
+    form {
+      margin-top: 25px;
+      background: #fff;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+    select, input, button, textarea {
+      padding: 12px 15px;
+      margin-top: 10px;
+      width: 100%;
+      font-size: 16px;
+      border: 1px solid #dddfe2;
+      border-radius: 6px;
+      box-sizing: border-box;
+    }
+    select {
+      background-color: #fff;
+    }
+    button {
+      background-color: #1877f2;
+      color: white;
+      border: none;
+      cursor: pointer;
+      transition: background 0.3s;
+      font-weight: 600;
+      margin-top: 15px;
+    }
+    button:hover {
+      background-color: #166fe5;
+    }
+    .secondary-btn {
+      background-color: #e4e6eb;
+      color: #333;
+    }
+    .secondary-btn:hover {
+      background-color: #d8dadf;
+    }
+    .back-link {
+      display: block;
+      margin-top: 25px;
+      text-align: center;
+      color: #1877f2;
+      text-decoration: none;
+      font-weight: 500;
+    }
+    .back-link:hover {
+      text-decoration: underline;
+    }
+    .button-group {
+      display: flex;
+      gap: 10px;
+    }
+    .button-group button {
+      flex: 1;
+    }
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0,0,0,0.5);
+      z-index: 1000;
+      justify-content: center;
+      align-items: center;
+    }
+    .modal-content {
+      background: white;
+      padding: 25px;
+      border-radius: 10px;
+      width: 90%;
+      max-width: 700px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    .modal-title {
+      font-size: 20px;
+      font-weight: 600;
+      color: #1877f2;
+    }
+    .close-btn {
+      background: none;
+      border: none;
+      font-size: 24px;
+      cursor: pointer;
+      color: #65676b;
+      width: auto;
+      padding: 0;
+      margin: 0;
+    }
+    label {
+      display: block;
+      margin-top: 15px;
+      font-weight: 500;
+    }
+    .no-adsets {
+      text-align: center;
+      padding: 30px;
+      background: #fff;
+      border-radius: 10px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+    .adset-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 15px;
+      margin-top: 20px;
+    }
+    .budget-info {
+      display: flex;
+      gap: 15px;
+      margin-top: 10px;
+    }
+    .budget-info div {
+      flex: 1;
+      background: #f0f2f5;
+      padding: 10px;
+      border-radius: 6px;
+    }
+    .budget-label {
+      font-size: 14px;
+      color: #65676b;
+    }
+    .budget-amount {
+      font-weight: 600;
+    }
+    .section-title {
+      margin-top: 25px;
+      font-size: 18px;
+      color: #1877f2;
+      border-bottom: 1px solid #dddfe2;
+      padding-bottom: 5px;
+    }
+    .two-column {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+    }
+    .error-message {
+      color: #ff0000;
+      padding: 10px;
+      background: #ffeeee;
+      border-radius: 4px;
+      margin-bottom: 15px;
+    }
+    .json-input {
+      font-family: monospace;
+      min-height: 100px;
+    }
+  </style>
+</head>
+<body>
+  <h1>AdSet Management</h1>
+  <p class="subtitle">Select an existing AdSet or create a new one for your ads</p>
+
+  <% if (error) { %>
+    <div class="error-message">
+      <%= error %>
+    </div>
+  <% } %>
+
+  <% if (ad_acounts.data && ad_acounts.data.length > 0) { %>
+    <form action="/create-ad-from-adset" method="POST">
+      <label for="adset-select">Select AdSet:</label>
+      <select id="adset-select" name="adset_id" required>
+        <option value="" disabled selected>Choose an AdSet...</option>
+        <% ad_acounts.data.forEach(adset => { %>
+          <option value="<%= adset.id %>">
+            <%= adset.name %> - 
+            <span class="status-<%= adset.status.toLowerCase() %>"><%= adset.status %></span>
+            (<%= adset.id %>)
+          </option>
+        <% }); %>
+      </select>
+      
+      <input type="hidden" name="ad_account_id" value="<%= ad_account_id %>">
+      <input type="hidden" name="campaign_id" value="<%= campaign_id %>">
+      
+      <div class="button-group">
+        <button type="submit">Use Selected AdSet</button>
+        <button type="button" class="secondary-btn" id="createAdsetBtn">Create Custom AdSet</button>
+      </div>
+    </form>
+
+    <h2>All AdSets</h2>
+    <div class="adset-grid">
+      <% ad_acounts.data.forEach(adset => { %>
+        <div class="adset-card">
+          <h3><%= adset.name %></h3>
+          <p><strong>ID:</strong> <span class="adset-id"><%= adset.id %></span></p>
+          <p><strong>Status:</strong> 
+            <span class="status-<%= adset.status.toLowerCase() %>"><%= adset.status %></span>
+          </p>
+          <% if (adset.daily_budget || adset.lifetime_budget) { %>
+            <div class="budget-info">
+              <% if (adset.daily_budget) { %>
+                <div>
+                  <div class="budget-label">Daily Budget</div>
+                  <div class="budget-amount"><%= adset.daily_budget %></div>
+                </div>
+              <% } %>
+              <% if (adset.lifetime_budget) { %>
+                <div>
+                  <div class="budget-label">Lifetime Budget</div>
+                  <div class="budget-amount"><%= adset.lifetime_budget %></div>
+                </div>
+              <% } %>
+            </div>
+          <% } %>
+        </div>
+      <% }); %>
+    </div>
+  <% } else { %>
+    <div class="no-adsets">
+      <p>No AdSets found for this campaign.</p>
+      <button type="button" class="secondary-btn" id="createAdsetBtn" style="width: auto; display: inline-block; padding: 12px 24px;">
+        Create Your First AdSet
+      </button>
+    </div>
+  <% } %>
+
+  <a href="/ads-post?selected_account=<%= ad_account_id %>" class="back-link">← Back to Campaigns</a>
+
+  <!-- Create AdSet Modal -->
+  <div id="adsetModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div class="modal-title">Create Custom AdSet</div>
+        <button class="close-btn" id="closeAdsetModal">&times;</button>
+      </div>
+      <form id="customAdsetForm">
+        <input type="hidden" name="ad_account_id" value="<%= ad_account_id %>">
+        <input type="hidden" name="access_token" value="<%= access_token %>">
+        <input type="hidden" name="campaign_id" value="<%= campaign_id %>">
+        
+        <label for="adsetName">AdSet Name:</label>
+        <input type="text" id="adsetName" name="name" placeholder="My Custom AdSet" required>
+        
+        <label for="adsetStatus">Status:</label>
+        <select id="adsetStatus" name="status" required>
+          <option value="PAUSED">Paused</option>
+          <option value="ACTIVE">Active</option>
+        </select>
+        
+        <div class="section-title">Budget Settings</div>
+        <div class="two-column">
+          <div>
+            <label for="billingEvent">Billing Event:</label>
+            <select id="billingEvent" name="billing_event" required>
+              <option value="IMPRESSIONS">Impressions</option>
+              <option value="CLICKS">Clicks</option>
+              <option value="LINK_CLICKS">Link Clicks</option>
+            </select>
+          </div>
+          <div>
+            <label for="optimizationGoal">Optimization Goal:</label>
+            <select id="optimizationGoal" name="optimization_goal" required>
+              <option value="REACH">Reach</option>
+              <option value="IMPRESSIONS">Impressions</option>
+              <option value="LINK_CLICKS">Link Clicks</option>
+              <option value="CONVERSIONS">Conversions</option>
+            </select>
+          </div>
+        </div>
+        
+        <div class="two-column">
+          <div>
+            <label for="bidStrategy">Bid Strategy:</label>
+            <select id="bidStrategy" name="bid_strategy" required>
+              <option value="LOWEST_COST_WITHOUT_CAP">Lowest Cost Without Cap</option>
+              <option value="COST_CAP">Cost Cap</option>
+              <option value="BID_CAP">Bid Cap</option>
+            </select>
+          </div>
+          <div>
+            <label for="optimizationSubEvent">Optimization Sub Event:</label>
+            <select id="optimizationSubEvent" name="optimization_sub_event">
+              <option value="NONE">None</option>
+              <option value="LEAD">Lead</option>
+              <option value="PURCHASE">Purchase</option>
+            </select>
+          </div>
+        </div>
+        
+        <div class="two-column">
+          <div>
+            <label for="dailyBudget">Daily Budget:</label>
+            <input type="number" id="dailyBudget" name="daily_budget" placeholder="0">
+          </div>
+          <div>
+            <label for="lifetimeBudget">Lifetime Budget:</label>
+            <input type="number" id="lifetimeBudget" name="lifetime_budget" placeholder="0">
+          </div>
+        </div>
+        
+        <div class="two-column">
+          <div>
+            <label for="startTime">Start Time:</label>
+            <input type="datetime-local" id="startTime" name="start_time" required>
+          </div>
+          <div>
+            <label for="endTime">End Time:</label>
+            <input type="datetime-local" id="endTime" name="end_time">
+          </div>
+        </div>
+        
+        <div class="section-title">Targeting Settings</div>
+        <label for="targetingSpec">Targeting Specification (JSON):</label>
+        <textarea id="targetingSpec" name="targeting" class="json-input" required>{
+  "age_max": 65,
+  "age_min": 18,
+  "geo_locations": {
+    "regions": [
+      {
+        "key": "1728",
+        "name": "Delhi",
+        "country": "IN"
+      }
+    ],
+    "location_types": [
+      "home",
+      "recent"
+    ]
+  },
+  "brand_safety_content_filter_levels": [
+    "FACEBOOK_STANDARD"
+  ],
+  "publisher_platforms": [
+    "facebook",
+    "instagram"
+  ],
+  "facebook_positions": [
+    "feed",
+    "facebook_reels",
+    "video_feeds"
+  ],
+  "instagram_positions": [
+    "stream",
+    "story",
+    "reels"
+  ],
+  "device_platforms": [
+    "mobile",
+    "desktop"
+  ]
+}</textarea>
+        
+        <label for="attributionSpec">Attribution Specification (JSON):</label>
+        <textarea id="attributionSpec" name="attribution_spec" class="json-input">[
+  {
+    "event_type": "CLICK_THROUGH",
+    "window_days": 1
+  }
+]</textarea>
+        
+        <div class="button-group">
+          <button type="button" class="secondary-btn" id="cancelAdsetCreate">Cancel</button>
+          <button type="submit">Create AdSet</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // Modal handling
+    const adsetModal = document.getElementById('adsetModal');
+    const createAdsetBtn = document.getElementById('createAdsetBtn');
+    const closeAdsetModal = document.getElementById('closeAdsetModal');
+    const cancelAdsetCreate = document.getElementById('cancelAdsetCreate');
+    const adsetForm = document.getElementById('customAdsetForm');
+
+    createAdsetBtn.addEventListener('click', () => {
+      adsetModal.style.display = 'flex';
+      // Set default start time to now
+      const now = new Date();
+      const timezoneOffset = now.getTimezoneOffset() * 60000;
+      const localISOTime = (new Date(now - timezoneOffset)).toISOString().slice(0, 16);
+      document.getElementById('startTime').value = localISOTime;
+    });
+
+    closeAdsetModal.addEventListener('click', () => {
+      adsetModal.style.display = 'none';
+    });
+
+    cancelAdsetCreate.addEventListener('click', () => {
+      adsetModal.style.display = 'none';
+    });
+
+    window.addEventListener('click', (event) => {
+      if (event.target === adsetModal) {
+        adsetModal.style.display = 'none';
+      }
+    });
+
+    // Form submission
+    adsetForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const formData = new FormData(adsetForm);
+      const payload = Object.fromEntries(formData.entries());
+      
+      // Process JSON fields
+      try {
+        payload.targeting = JSON.parse(payload.targeting);
+        payload.attribution_spec = JSON.parse(payload.attribution_spec);
+      } catch (error) {
+        alert('Invalid JSON in targeting or attribution specification');
+        return;
+      }
+      
+      // Process budgets
+      if (payload.daily_budget) payload.daily_budget = parseInt(payload.daily_budget);
+      if (payload.lifetime_budget) payload.lifetime_budget = parseInt(payload.lifetime_budget);
+      
+      try {
+        const response = await fetch(`https://graph.facebook.com/v22.0/${payload.ad_account_id}/adsets`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${payload.access_token}`
+          },
+          body: JSON.stringify(payload)
+        });
+        
+        const result = await response.json();
+        
+        if (response.ok) {
+          alert('AdSet created successfully!');
+          window.location.reload(); // Refresh to show the new adset
+        } else {
+          alert(`Error creating AdSet: ${result.error.message}`);
+        }
+      } catch (error) {
+        alert('Failed to create AdSet: ' + error.message);
+      } finally {
+        adsetModal.style.display = 'none';
+      }
+    });
+  </script>
+</body>
+</html>

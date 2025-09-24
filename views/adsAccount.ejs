@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Your Ad Accounts</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    .account-card {
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 15px;
+      margin-bottom: 10px;
+      background: #f9f9f9;
+    }
+    .account-id {
+      font-weight: bold;
+      color: #1877f2; /* Facebook blue */
+    }
+    .no-accounts {
+      color: #666;
+      font-style: italic;
+    }
+    form {
+      margin-top: 20px;
+    }
+    select, button {
+      padding: 10px;
+      margin-top: 10px;
+      width: 100%;
+    }
+    button {
+      background-color: #1877f2;
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color: #166fe5;
+    }
+  </style>
+</head>
+<body>
+  <h1>Your Facebook Ad Accounts</h1>
+  <p>Logged in as: <strong><%= user.name %></strong></p>
+
+  <% if (ad_acounts.personal_ad_accounts.data.length > 0) { %>
+    <h2>Available Accounts:</h2>
+    
+    <form action="/ads-post" method="POST">
+      <select name="selected_account" required>
+        <option value="" disabled selected>Select an Ad Account</option>
+        <% ad_acounts.personal_ad_accounts.data.forEach(account => { %>
+          <option value="<%= account.id %>">
+            <%= account.name || 'Unnamed Account' %> (<%= account.id %>)
+          </option>
+        <% }); %>
+      </select>
+      
+      <button type="submit">Use Selected Account</button>
+    </form>
+
+    <div class="account-list">
+      <% ad_acounts.personal_ad_accounts.data.forEach(account => { %>
+        <div class="account-card">
+          <p>Account Name: <span class="account-name"><%= account.name || 'Unnamed Account' %></span></p>
+          <p>Account ID: <span class="account-id"><%= account.id %></span></p>
+          <p>Numerical ID: <%= account.account_id %></p>
+        </div>
+      <% }); %>
+    </div>
+  <% } else { %>
+    <p class="no-accounts">No ad accounts found for this user.</p>
+  <% } %>
+
+  <a href="/dashboard">← Back to Dashboard</a>
+</body>
+</html>
